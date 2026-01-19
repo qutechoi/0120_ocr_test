@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AST OCR Extractor - VITEK Results</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>AST OCR Extractor</h1>
+        <p class="subtitle">VITEK 항생제 감수성 검사 결과 추출기</p>
+
+        <!-- Tab Navigation -->
+        <div class="tab-nav">
+            <button class="tab-btn active" data-tab="single">단일 이미지</button>
+            <button class="tab-btn" data-tab="batch">배치 처리</button>
+            <button class="tab-btn" data-tab="general">일반 OCR</button>
+        </div>
+
+        <!-- Single Image Tab -->
+        <div class="tab-content active" id="single-tab">
+            <div class="upload-section">
+                <h2>이미지 업로드</h2>
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="fileInput" accept="image/*">
+                    <div class="upload-text">
+                        <span class="upload-icon">📷</span>
+                        <p>VITEK 결과 이미지를 드래그하거나 클릭하여 선택하세요</p>
+                    </div>
+                    <div class="preview" id="preview"></div>
+                </div>
+                <div class="upload-buttons">
+                    <button id="uploadAstBtn" class="btn btn-ast" disabled>
+                        🔬 AST 결과 추출
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch Processing Tab -->
+        <div class="tab-content" id="batch-tab">
+            <div class="upload-section">
+                <h2>배치 처리</h2>
+                <div class="upload-area" id="batchUploadArea">
+                    <input type="file" id="batchFileInput" accept="image/*" multiple>
+                    <div class="upload-text">
+                        <span class="upload-icon">📁</span>
+                        <p>여러 이미지를 선택하세요 (다중 선택 가능)</p>
+                    </div>
+                    <div class="batch-preview" id="batchPreview"></div>
+                </div>
+                <div class="batch-info" id="batchInfo" style="display: none;">
+                    <p><strong>선택된 파일:</strong> <span id="fileCount">0</span>개</p>
+                </div>
+                <div class="upload-buttons">
+                    <button id="batchExtractBtn" class="btn btn-ast" disabled>
+                        🔬 일괄 추출
+                    </button>
+                </div>
+            </div>
+
+            <div class="batch-results-section" id="batchResultsSection" style="display: none;">
+                <h2>배치 처리 결과</h2>
+                <div class="batch-summary">
+                    <span class="badge badge-success">성공: <span id="successCount">0</span></span>
+                    <span class="badge badge-error">실패: <span id="failCount">0</span></span>
+                </div>
+                <div id="batchResultsList"></div>
+                <div class="batch-actions">
+                    <button id="downloadAllBtn" class="btn btn-primary">📥 전체 다운로드 (JSON)</button>
+                    <button id="downloadAllCsvBtn" class="btn btn-secondary">📥 전체 다운로드 (CSV)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- General OCR Tab -->
+        <div class="tab-content" id="general-tab">
+            <div class="upload-section">
+                <h2>일반 OCR</h2>
+                <div class="upload-area" id="generalUploadArea">
+                    <input type="file" id="generalFileInput" accept="image/*">
+                    <div class="upload-text">
+                        <span class="upload-icon">📄</span>
+                        <p>이미지를 드래그하거나 클릭하여 선택하세요</p>
+                    </div>
+                    <div class="preview" id="generalPreview"></div>
+                </div>
+                <div class="upload-buttons">
+                    <button id="uploadBtn" class="btn btn-primary" disabled>📝 일반 추출</button>
+                </div>
+            </div>
+
+            <div class="form-section" id="formSection" style="display: none;">
+                <h2>추출된 필드</h2>
+                <form id="extractedForm">
+                    <div class="form-group">
+                        <label for="name">이름</label>
+                        <input type="text" id="name" name="name" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">이메일</label>
+                        <input type="email" id="email" name="email" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">전화번호</label>
+                        <input type="tel" id="phone" name="phone" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="date">날짜</label>
+                        <input type="text" id="date" name="date" class="form-control">
+                    </div>
+                </form>
+                <div class="action-buttons">
+                    <button id="downloadJson" class="btn btn-secondary">다운로드 JSON</button>
+                </div>
+            </div>
+
+            <div class="raw-text-section" id="rawTextSection" style="display: none;">
+                <h2>Raw OCR 텍스트</h2>
+                <textarea id="rawText" class="form-control" rows="10" readonly></textarea>
+            </div>
+        </div>
+
+        <!-- AST Results Section (shared) -->
+        <div class="ast-section" id="astSection" style="display: none;">
+            <h2>🧬 AST 추출 결과</h2>
+
+            <div class="ast-organism">
+                <h3>Organism (균종명)</h3>
+                <div id="astOrganism" class="ast-value"></div>
+            </div>
+
+            <div class="ast-results">
+                <h3>Antibiotic Susceptibility Results (항생제 감수성 결과)</h3>
+                <div class="ast-legend">
+                    <span class="legend-item legend-s">S = 감수성 (Susceptible)</span>
+                    <span class="legend-item legend-i">I = 중간 (Intermediate)</span>
+                    <span class="legend-item legend-r">R = 내성 (Resistant)</span>
+                </div>
+                <table id="astTable" class="ast-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Antibiotic (항생제)</th>
+                            <th>INT (해석)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="astTableBody"></tbody>
+                </table>
+                <div class="ast-stats" id="astStats"></div>
+            </div>
+
+            <div class="extraction-logs" id="extractionLogs" style="display: none;">
+                <h4>추출 로그</h4>
+                <div id="logsContent"></div>
+            </div>
+
+            <div class="ast-actions">
+                <select id="astFormat" class="form-control">
+                    <option value="json">JSON</option>
+                    <option value="csv">CSV</option>
+                </select>
+                <button id="downloadAst" class="btn btn-primary">📥 다운로드</button>
+                <button id="toggleLogs" class="btn btn-secondary">📋 로그 보기</button>
+                <button id="resetBtn" class="btn btn-secondary">🔄 초기화</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>이미지 처리 중...</p>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
